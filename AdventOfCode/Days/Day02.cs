@@ -1,16 +1,67 @@
 namespace AdventOfCode.Days;
 
-public class Day02 : Day<string[], string>
+public class Day02 : Day<char[], int>
 {
-    protected override string[] Parse(string[] lines) => lines;
+    protected override char[] Parse(string[] lines) => lines[0].ToCharArray();
 
-    protected override string Part1(string[] input)
+    private readonly Dictionary<char, int> _checkpoints = new()
     {
-        return "TODO";
+        ['r'] = 1,
+        ['o'] = 2,
+        ['y'] = 3,
+        ['g'] = 4,
+        ['b'] = 5,
+        ['v'] = 6
+    };
+
+    protected override int Part1(char[] input)
+    {
+        var result = 0;
+
+        var lastCheckpoint = 'r';
+
+        foreach (var checkpoint in input)
+        {
+            var diff = _checkpoints[checkpoint] - _checkpoints[lastCheckpoint];
+
+            result += diff > 0
+                ? diff
+                : 6 - Math.Abs(diff);
+            
+            lastCheckpoint = checkpoint;
+        }
+
+        return result;
     }
 
-    protected override string Part2(string[] input)
+    protected override int Part2(char[] input)
     {
-        return "TODO";
+        var comparer = Comparer<char>.Create((a, b) =>
+            a == b
+                ? 0
+                : _checkpoints[a] == 1
+                    ? -1
+                    : _checkpoints[b] == 1
+                        ? 1
+                        : _checkpoints[b].CompareTo(_checkpoints[a]));
+        
+        var sortedInput = input.OrderBy(c => c, comparer);
+        
+        var result = 0;
+
+        var lastCheckpoint = 'r';
+
+        foreach (var checkpoint in sortedInput)
+        {
+            var diff = _checkpoints[checkpoint] - _checkpoints[lastCheckpoint];
+
+            result += diff > 0
+                ? diff
+                : 6 - Math.Abs(diff);
+            
+            lastCheckpoint = checkpoint;
+        }
+
+        return result;
     }
 }
