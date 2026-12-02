@@ -1,16 +1,48 @@
 namespace AdventOfCode.Days;
 
-public class Day01 : Day<string[], string>
+public class Day01 : Day<List<int>, int>
 {
-    protected override string[] Parse(string[] lines) => lines;
+    protected override List<int> Parse(string[] lines) => Parsers.Numbers(lines);
 
-    protected override string Part1(string[] input)
+    protected override int Part1(List<int> input)
     {
-        return "TODO";
+        var numberDict = new Dictionary<int, int>();
+
+        foreach (var number in input)
+        {
+            numberDict.TryAdd(number, 0);
+
+            numberDict[number]++;
+        }
+
+        var orderedNumbers = numberDict.OrderByDescending(x => x.Value).ToList();
+
+        if (orderedNumbers.Count < 3)
+            return 0;
+        
+        var result = orderedNumbers[0].Key * orderedNumbers[1].Key * orderedNumbers[2].Key;
+
+        return result;
     }
 
-    protected override string Part2(string[] input)
+    protected override int Part2(List<int> input)
     {
-        return "TODO";
+        var numberDict = new Dictionary<int, int>();
+
+        foreach (var number in input)
+        {
+            numberDict.TryAdd(number, 0);
+
+            numberDict[number]++;
+        }
+
+        var orderedNumbers = numberDict.OrderBy(x => x.Value).ToList();
+
+        if (orderedNumbers.Count < 3)
+            return 0;
+        
+        var result = orderedNumbers[0].Key * orderedNumbers[1].Key * orderedNumbers[2].Key;
+
+        return result;
     }
 }
