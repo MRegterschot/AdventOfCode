@@ -136,108 +136,154 @@ public class Day09 : Day<string[], long>
     protected override long Part2(string[] input)
     {
         FillGrid(input);
-
-        bool somethingSolved;
-        
-        Stack<Guess> guesses = new Stack<Guess>();
-        bool fullySolved = true;
+        bool somethingSolved = false;
         do
         {
-            fullySolved = true;
+            somethingSolved = false;
+            for (int x = 0; x < Grid.GetLength(0); x++)
+            {
+                for (int y = 0; y < Grid.GetLength(1); y++)
+                {
+                    if (Grid[y, x] == '.' && AttemptSolvePosAssured(y, x))
+                        somethingSolved = true;
+                }
+            }
+
+        } while (somethingSolved);
+        do{
             for (int x = 0; x < Grid.GetLength(0); x++)
             {
                 for (int y = 0; y < Grid.GetLength(1); y++)
                 {
                     if (Grid[y, x] == '.')
                     {
-                        fullySolved = false;
-                        break;
-                    }
-                }
+                        int curX = x, curY = y;
 
-                if (!fullySolved)
-                    break;
-            }
-
-            if (fullySolved)
-            {
-                PrintGrid();
-                return CalculateCost();
-            }
-
-            if (guesses.Count > 0)
-            {
-                Guess curGuess = guesses.Pop();
-                Grid = curGuess.BoardState;
-                Grid[curGuess.Y, curGuess.X] = curGuess.Candidates.Pop();
-                if(curGuess.Candidates.Count > 0)
-                    guesses.Push(curGuess);
-                
-            }
-
-            // Start solve
-            do
-            {
-                // Solve guaranteed
-                PrintCharCounts();
-                Console.Write(" Guesses: " + guesses.Count);
-                somethingSolved = false;
-                for (int x = 0; x < Grid.GetLength(0); x++)
-                {
-                    for (int y = 0; y < Grid.GetLength(1); y++)
-                    {
-                        if (Grid[y, x] != '.')
-                            continue;
-
-                        List<char> candidates = GetCandidates(y, x).ToList();
-                        if (candidates.Count == 1)
+                        bool wrong = false;
+                        while (true)
                         {
-                            somethingSolved = true;
-                            Grid[y, x] = candidates[0];
-                            
-                        }
-                    }
-                }
+                            Stack<char> candidates = new Stack<char>(GetCandidates(curY, curX));
 
-                if (somethingSolved)
-                    continue;
-
-                // Nothing solved so try guess
-                bool guessed = false;
-                for (int x = 0; x < Grid.GetLength(0); x++)
-                {
-                    for (int y = 0; y < Grid.GetLength(1); y++)
-                    {
-                        if (Grid[y, x] != '.')
-                            continue;
-
-                        List<char> candidates = GetCandidates(y, x).ToList();
-
-                        if (candidates.Count > 1)
-                        {
-                            Guess guess = new Guess
+                            if (candidates.Count > 1)
                             {
-                                X = x,
-                                Y = y,
-                                Candidates = new Stack<char>(candidates),
-                                BoardState = Grid.Clone() as char[,]
-                            };
-                            Grid[y, x] = guess.Candidates.Pop();
-                            guesses.Push(guess);
-                            somethingSolved = true;
-                            guessed = true;
-                            break;
+                                Guess newGuess = new Guess
+                                {
+                                    X = curX,
+                                    Y = curY,
+                                    BoardState = Grid.Clone() as char[,],
+                                    Candidates = candidates
+                                };
+                                guesses.Push(newGuess);
+                                Grid[curY, curX] = newGuess.Candidates.Pop();
+                            }
+                            else if (candidates.Count == 1)
+                            {
+                                Grid[curY, curX] = candidates.Pop();
+                                TrySolveArroundPoint(curX, curY);
+                            }
+                            else
+                            {
+                                wrong = true;
+                            }
+
+                            if (wrong)
+                            {
+                                wrong = false;
+
+                                Guess? prevGuess = null;
+                                while (prevGuess == null)
+                                {
+                                    if (guesses.Count != 0)
+                                    {
+                                        prevGuess = guesses.Pop();
+                                        if (prevGuess.Value.Candidates.Count == 0)
+                                            prevGuess = null;
+                                    }
+                                    else
+                                    {
+                                        wrong = true;
+                                        break;
+                                    }
+                                }
+
+                                if (wrong || prevGuess == null)
+                                    break;
+                                Grid = prevGuess.Value.BoardState;
+                                curX = prevGuess.Value.X;
+                                curY = prevGuess.Value.Y;
+                                Grid[curY, curX] = prevGuess.Value.Candidates.Pop();
+                                guesses.Push(prevGuess.Value);
+                            }
                         }
                     }
-
-                    if (guessed)
+                }
+            }
+            PrintCharCounts();
+            int dotCount = GetDotCount();
+            if (dotCount > 0)
+            {
+                Guess? prevGuess = null;
+                while (prevGuess == null)
+                {
+                    if (guesses.Count != 0)
+                    {
+                        prevGuess = guesses.Pop();
+                        if (prevGuess.Value.Candidates.Count == 0)
+                            prevGuess = null;
+                    }
+                    else
                         break;
                 }
 
-            } while (somethingSolved);
-        } while (!fullySolved);
+                if (prevGuess != null)
+                {
 
+                    Grid = prevGuess.Value.BoardState;
+                    guesses.Push(prevGuess.Value);
+                }
+            }
+        }while(GetDotCount() > 0);
+        PrintGrid();
+        
         return CalculateCost();
+    }
+
+    private int GetDotCount()
+    {
+        int count = 0;
+        for (int x = 0; x < Grid.GetLength(0); x++)
+        {
+            for (int y = 0; y < Grid.GetLength(0); y++)
+            {
+                if (Grid[y, x] == '.')
+                    count++;
+            }
+        }
+
+        return count;
+    }
+
+    private Stack<Guess> guesses = new ();
+    private void TrySolveArroundPoint(int x, int y)
+    {
+        (int, int) left = (x - 1, y);
+        (int, int) up = (x, y - 1);
+        (int, int) right = (x + 1, y);
+        (int, int) down = (x, y + 1);
+
+        List<char> leftCandids = GetCandidates(left.Item2, left.Item1).ToList();
+        List<char> upCandids = GetCandidates(up.Item2, up.Item1).ToList();
+        List<char> rightCandids = GetCandidates(right.Item2, right.Item1).ToList();
+        List<char> downCandids = GetCandidates(down.Item2, down.Item1).ToList();
+
+        if (leftCandids.Count == 1)
+            Grid[left.Item2, left.Item1] = leftCandids[0];
+        if (upCandids.Count == 1)
+            Grid[up.Item2, up.Item1] = upCandids[0];
+        if (rightCandids.Count == 1)
+            Grid[right.Item2, right.Item1] = rightCandids[0];
+        if (downCandids.Count == 1)
+            Grid[down.Item2, down.Item1] = downCandids[0];
     }
 
     private void RemoveLoopingCandidates(HashSet<char> candidates, int charY, int charX)
@@ -355,6 +401,9 @@ public class Day09 : Day<string[], long>
     
     private HashSet<char> GetCandidates(int y, int x)
     {
+        if (x < 0 || y < 0 || x >= Grid.GetLength(0) || y >= Grid.GetLength(1) || Grid[y, x] != '.')
+            return new HashSet<char>();
+        
         HashSet<char> candidates = new HashSet<char>();
 
         char[] upMusts = ['|', 'F', '7'];
